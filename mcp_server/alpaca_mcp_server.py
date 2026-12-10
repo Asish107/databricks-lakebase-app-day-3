@@ -304,33 +304,34 @@ def add_to_watchlist(symbol: str) -> dict:
 
 
 @mcp.tool
-def get_watchlist(limit: int = 100, email: str = 'zach@dataexpert.io') -> dict:
+def get_watchlist(limit: int = 100, email: str = "") -> dict:
     """
-    Retrieve all stocks in the authenticated user's watchlist from Lakebase.
-    
-    Uses the authenticated user's email as the user_id.
-    
+    Retrieve stocks on the watchlist from Lakebase.
+
     Args:
         limit: Maximum number of entries to return (default: 100).
-        email: authenticate user's email
-    
+        email: Optional. Only return this user's watchlist. Leave empty to
+            return every watchlisted symbol.
+
     Returns:
         A dict with watchlist entries sorted by most recently added.
     """
     try:
-        # Get the actual end user's email (not the service principal)
-        
+        # Empty email = whole watchlist. The old default was a hardcoded
+        # email from the original author, which returned nothing for anyone else.
         sql = """
-        SELECT 
+        SELECT
             symbol,
+            email,
             latest_price,
             updated_at
         FROM watchlist
-        WHERE email = %s
+        WHERE (%s = '' OR email = %s)
+        ORDER BY updated_at DESC
         LIMIT %s
         """
-        
-        rows = lakebase.run_query(sql, (email, limit))
+
+        rows = lakebase.run_query(sql, (email, email, limit))
         
         return {
             "status": "success",
